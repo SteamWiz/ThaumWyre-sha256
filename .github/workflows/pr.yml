@@ -3,7 +3,8 @@ name: PR Checks
 on:
   pull_request:
 
-# Read-only: pull requests never need to write to the repository.
+# No write access to repository contents: pull requests never change the
+# repository. `checks: write` lets the shared Python CI publish test results.
 permissions:
   contents: read
   checks: write
@@ -31,11 +32,11 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.13'
 
