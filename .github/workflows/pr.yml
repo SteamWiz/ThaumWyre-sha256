@@ -1,0 +1,58 @@
+name: PR Checks
+
+on:
+  pull_request:
+
+# Read-only: pull requests never need to write to the repository.
+permissions:
+  contents: read
+  checks: write
+
+# One run per PR; a new push cancels the superseded run.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python:
+    uses: steamwiz/actions/.github/workflows/python-ci.yml@v1
+    with:
+      python-version: '3.13'
+      source-dir: thaumwyre
+      coverage-min: 100
+
+  # The released wheel must work on its own: build it, install it in a clean
+  # venv and check that the command runs. The release build in ci.yml does the
+  # same before publishing.
+  wheel:
+    name: Wheel
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Install Poetry
+        run: pip install "poetry==2.*"
+
+      - name: Build distribution
+        run: poetry build
+
+      - name: Check the built wheel
+        run: |
+          python -m venv /tmp/wheel-check
+          /tmp/wheel-check/bin/pip install dist/*.whl
+          /tmp/wheel-check/bin/thaumwyre --help
+
+  # Catch a broken book before merge.
+  docs:
+    uses: steamwiz/actions/.github/workflows/mdbook-build.yml@v1
+    with:
+      output-dir: book
